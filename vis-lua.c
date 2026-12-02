@@ -2136,6 +2136,7 @@ vis_lua_window_style(lua_State *L)
  * @tparam int  y See above
  * @treturn bool false if the coordinates would be outside the window's dimensions
  * @see style_define
+ * @see text_pos
  * @usage
  * win:style_pos(win.STYLE_COLOR_COLUMN, 0, win.height - 1)
  * -- Styles the first character of the status bar (or the last line, if disabled)
@@ -2149,6 +2150,39 @@ vis_lua_window_style_pos(lua_State *L)
 	size_t y      = checkpos(L, 4);
 	style_id = style_id < win->vis->ui.style_count ? style_id : UI_STYLE_DEFAULT;
 	lua_pushboolean(L, vis_ui_window_style_set_pos(win, (int)x, (int)y, style_id));
+	return 1;
+}
+
+/***
+ * Draw UTF-8 text at the given coordinates, relative to this window.
+ *
+ * Like @{style_pos}, independent of the file buffer and cleared on redraw;
+ * call from `UI_DRAW`. Merges style over existing cells and clips at the
+ * window edge.
+ * @function text_pos
+ * @tparam int id display style registered with @{style_define}
+ * @tparam int x 0-based x coordinate within Win, where (0,0) is the top left corner
+ * @tparam int y See above
+ * @tparam string text UTF-8 text to draw
+ * @treturn bool false if the starting coordinates are outside the window's dimensions
+ * @see style_pos
+ * @usage
+ * win:text_pos(win.STYLE_LINENUMBER, 0, 0, "┃")
+ */
+VIS_INTERNAL int
+vis_lua_window_text_pos(lua_State *L)
+{
+	Win *win       = obj_ref_check(L, 1, VIS_LUA_TYPE_WINDOW);
+	lua_Integer id = luaL_checkinteger(L, 2);
+	size_t x       = checkpos(L, 3);
+	size_t y       = checkpos(L, 4);
+	str8 text      = vis_lua_check_str8(L, 5);
+	if (win->width <= 0 || win->height <= 0 || x >= (size_t)win->width || y >= (size_t)win->height) {
+		lua_pushboolean(L, false);
+		return 1;
+	}
+	u16 style_id = (id >= 0 && id < win->vis->ui.style_count) ? (u16)id : UI_STYLE_DEFAULT;
+	lua_pushboolean(L, vis_ui_window_text_set_pos(win, (int)x, (int)y, text, style_id));
 	return 1;
 }
 
@@ -2239,6 +2273,7 @@ static const struct luaL_Reg window_funcs[] = {
 	{ "unmap", window_unmap },
 	{ "style", vis_lua_window_style },
 	{ "style_pos", vis_lua_window_style_pos },
+	{ "text_pos", vis_lua_window_text_pos },
 	{ "status", window_status },
 	{ "draw", window_draw },
 	{ "close", window_close },
@@ -3778,11 +3813,13 @@ void vis_lua_process_response(Vis *vis, const char *name, char *buffer, size_t l
 
 /***
  * Emitted immediately before the UI is drawn to the screen.
- * Allows last-minute overrides to the styling of UI elements.
+ * Allows last-minute overrides to the styling and text of UI elements.
  *
  * *WARNING:* This is emitted every screen draw!
  * Use sparingly and check for `nil` values!
  * @function ui_draw
+ * @see Window:style_pos
+ * @see Window:text_pos
  */
 static void vis_lua_ui_draw(Vis *vis) {
 	vis_lua_event_call(vis, "ui_draw");
