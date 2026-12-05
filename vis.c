@@ -1283,7 +1283,8 @@ int vis_run(Vis *vis) {
 	while (vis->running) {
 		fd_set fds;
 		FD_ZERO(&fds);
-		FD_SET(STDIN_FILENO, &fds);
+		if (vis->ui.termkey.fd != -1)
+			FD_SET(STDIN_FILENO, &fds);
 
 		if (vis->sigbus) {
 			char *name = NULL;
