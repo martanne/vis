@@ -296,7 +296,7 @@ vis_ui_window_style_set_pos(Win *win, int x, int y, u16 style_id)
 	return result;
 }
 
-static void
+VIS_INTERNAL void
 ui_draw_string_clipped(Ui *tui, int x, int y, int left, int right, str8 str, u16 style_id, bool merge_existing_style)
 {
 	assert(style_id < tui->style_count);
