@@ -453,7 +453,7 @@ read_only Movement vis_motions[] = {
 	[VIS_MOVE_LINE] = {
 		.kind = MOVE_KIND_VIS,
 		.u.vis = line,
-		.type = LINEWISE|IDEMPOTENT|JUMP,
+		.type = LINEWISE|LINEWISE_INCLUSIVE|JUMP|IDEMPOTENT,
 	},
 	[VIS_MOVE_COLUMN] = {
 		.kind = MOVE_KIND_VIS,
