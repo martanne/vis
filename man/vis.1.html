@@ -676,8 +676,10 @@
     latter. All of the following text objects are implemented in an inner
     variant (prefixed with <code class="Ic">i</code>) where the surrounding
     white space or delimiting characters are not part of the resulting range and
-    a normal variant (prefixed with <code class="Ic">a</code>) where they
-  are.</p>
+    a normal variant (prefixed with <code class="Ic">a</code>) where they may be
+    included. On a word, <code class="Ic">aw</code> and
+    <code class="Ic">aW</code> usually include trailing white space. On white
+    space, they select through the following word or WORD, if any.</p>
 <p class="Pp"></p>
 <dl class="Bl-tag Bl-compact">
   <dt id="w~3"><a class="permalink" href="#w~3"><code class="Ic">w</code></a></dt>
@@ -1188,7 +1190,7 @@
 <table class="foot">
   <tr>
     <td class="foot-date">May 14, 2026</td>
-    <td class="foot-os">Vis 48c0bec</td>
+    <td class="foot-os">Vis f3b6c02</td>
   </tr>
 </table>
 </body>
