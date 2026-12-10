@@ -161,7 +161,7 @@ static Vis vis[1];
 	X(ka_text_object,                     TEXT_OBJECT_LINE_INNER,           .i = VIS_TEXTOBJECT_INNER_LINE,           "vis-textobject-line-inner",           "The whole line, excluding leading and trailing whitespace") \
 	X(ka_text_object,                     TEXT_OBJECT_LINE_OUTER,           .i = VIS_TEXTOBJECT_OUTER_LINE,           "vis-textobject-line-outer",           "The whole line") \
 	X(ka_text_object,                     TEXT_OBJECT_LONGWORD_INNER,       .i = VIS_TEXTOBJECT_INNER_LONGWORD,       "vis-textobject-bigword-inner",        "A WORD leading and trailing whitespace excluded") \
-	X(ka_text_object,                     TEXT_OBJECT_LONGWORD_OUTER,       .i = VIS_TEXTOBJECT_OUTER_LONGWORD,       "vis-textobject-bigword-outer",        "A WORD leading and trailing whitespace included") \
+	X(ka_text_object,                     TEXT_OBJECT_LONGWORD_OUTER,       .i = VIS_TEXTOBJECT_OUTER_LONGWORD,       "vis-textobject-bigword-outer",        "A WORD with adjacent whitespace, usually trailing") \
 	X(ka_text_object,                     TEXT_OBJECT_PARAGRAPH,            .i = VIS_TEXTOBJECT_PARAGRAPH,            "vis-textobject-paragraph",            "A paragraph") \
 	X(ka_text_object,                     TEXT_OBJECT_PARAGRAPH_OUTER,      .i = VIS_TEXTOBJECT_PARAGRAPH_OUTER,      "vis-textobject-paragraph-outer",      "A paragraph (outer variant)") \
 	X(ka_text_object,                     TEXT_OBJECT_PARENTHESIS_INNER,    .i = VIS_TEXTOBJECT_INNER_PARENTHESIS,    "vis-textobject-parenthesis-inner",    "() block (inner variant)") \
@@ -176,7 +176,7 @@ static Vis vis[1];
 	X(ka_text_object,                     TEXT_OBJECT_SQUARE_BRACKET_INNER, .i = VIS_TEXTOBJECT_INNER_SQUARE_BRACKET, "vis-textobject-square-bracket-inner", "[] block (inner variant)") \
 	X(ka_text_object,                     TEXT_OBJECT_SQUARE_BRACKET_OUTER, .i = VIS_TEXTOBJECT_OUTER_SQUARE_BRACKET, "vis-textobject-square-bracket-outer", "[] block (outer variant)") \
 	X(ka_text_object,                     TEXT_OBJECT_WORD_INNER,           .i = VIS_TEXTOBJECT_INNER_WORD,           "vis-textobject-word-inner",           "A word leading and trailing whitespace excluded") \
-	X(ka_text_object,                     TEXT_OBJECT_WORD_OUTER,           .i = VIS_TEXTOBJECT_OUTER_WORD,           "vis-textobject-word-outer",           "A word leading and trailing whitespace included") \
+	X(ka_text_object,                     TEXT_OBJECT_WORD_OUTER,           .i = VIS_TEXTOBJECT_OUTER_WORD,           "vis-textobject-word-outer",           "A word with adjacent whitespace, usually trailing") \
 	X(ka_undo,                            UNDO,                             0,                                        "vis-undo",                            "Undo last change") \
 	X(ka_unicode_info,                    UNICODE_INFO,                     .i = VIS_ACTION_UNICODE_INFO,             "vis-unicode-info",                    "Show Unicode codepoint(s) of character under cursor") \
 	X(ka_unicode_info,                    UTF8_INFO,                        .i = VIS_ACTION_UTF8_INFO,                "vis-utf8-info",                       "Show UTF-8 encoded codepoint(s) of character under cursor") \

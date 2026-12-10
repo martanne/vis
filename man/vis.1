@@ -1013,7 +1013,13 @@ All of the following text objects are implemented in an inner variant
 where the surrounding white space or delimiting characters are not part
 of the resulting range and a normal variant (prefixed with
 .Ic a )
-where they are.
+where they may be included.
+On a word,
+.Ic aw
+and
+.Ic aW
+usually include trailing white space.
+On white space, they select through the following word or WORD, if any.
 .Pp
 .Bl -tag -width XXXXXXXXXX -compact
 .
