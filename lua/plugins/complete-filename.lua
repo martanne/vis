@@ -49,6 +49,9 @@ local complete_filename = function(expand)
 	out = out:gsub("\n$", "")
 
 	if expand then
+		if win.is_prompt and file.lines[win.selection.line]:match("^[:+]") then
+			out = out:gsub("([ \t\\\"'])", "\\%1")
+		end
 		file:delete(range)
 		pos = range.start
 	end
