@@ -1920,6 +1920,10 @@ static const struct luaL_Reg registers_funcs[] = {
  * @tfield int height
  */
 /***
+ * Whether this window is the command or search prompt.
+ * @tfield bool is_prompt
+ */
+/***
  * The file being displayed in this window.
  * Changing the value to a file path will replace the current file with a new
  * one for the specified path.
@@ -1975,6 +1979,11 @@ static int window_index(lua_State *L) {
 
 		if (strcmp(key, "height") == 0) {
 			lua_pushinteger(L, win->height);
+			return 1;
+		}
+
+		if (strcmp(key, "is_prompt") == 0) {
+			lua_pushboolean(L, win->file == win->vis->prompt_file);
 			return 1;
 		}
 
