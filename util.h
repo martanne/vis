@@ -35,6 +35,8 @@
 
 #if defined(__APPLE__)
 # define _DARWIN_C_SOURCE
+#elif defined(__linux__) && !defined(_DEFAULT_SOURCE)
+# define _DEFAULT_SOURCE 1
 #endif
 #undef _XOPEN_SOURCE
 #define _XOPEN_SOURCE 700
