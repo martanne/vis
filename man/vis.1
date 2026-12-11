@@ -1210,6 +1210,18 @@ and
 .Aq Ic C-w
 .Ic l
 key mappings can be used to switch between windows.
+The mappings with
+.Ic h
+or
+.Ic k
+move to the previous window, while those with
+.Ic j
+or
+.Ic l
+move to the next window, wrapping at either end of the window list.
+A count before
+.Aq Ic C-w
+specifies how many windows to move.
 .Bl -tag -width indent
 .It Ic :new
 open an empty window, arranged as a new row (horizontally)

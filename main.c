@@ -15,8 +15,8 @@ static Vis vis[1];
 	X(ka_call,                            INSERT_NEWLINE,                   .f = vis_insert_nl,                       "vis-insert-newline",                  "Insert a line break (depending on file type)") \
 	X(ka_call,                            INSERT_TAB,                       .f = vis_insert_tab,                      "vis-insert-tab",                      "Insert a tab (might be converted to spaces)") \
 	X(ka_call,                            REDRAW,                           .f = vis_redraw,                          "vis-redraw",                          "Redraw current editor content") \
-	X(ka_call,                            WINDOW_NEXT,                      .f = vis_window_next,                     "vis-window-next",                     "Focus next window") \
-	X(ka_call,                            WINDOW_PREV,                      .f = vis_window_prev,                     "vis-window-prev",                     "Focus previous window") \
+	X(ka_window_navigate,                 WINDOW_NEXT,                      .f = vis_window_next,                     "vis-window-next",                     "Focus next window") \
+	X(ka_window_navigate,                 WINDOW_PREV,                      .f = vis_window_prev,                     "vis-window-prev",                     "Focus previous window") \
 	X(ka_count,                           COUNT,                            0,                                        "vis-count",                           "Count specifier") \
 	X(ka_delete,                          DELETE_CHAR_NEXT,                 .i = VIS_MOVE_CHAR_NEXT,                  "vis-delete-char-next",                "Delete the next character") \
 	X(ka_delete,                          DELETE_CHAR_PREV,                 .i = VIS_MOVE_CHAR_PREV,                  "vis-delete-char-prev",                "Delete the previous character") \
@@ -1186,6 +1186,15 @@ static KEY_ACTION_FN(ka_call)
 static KEY_ACTION_FN(ka_window)
 {
 	arg->w(vis_view(vis));
+	return keys;
+}
+
+static KEY_ACTION_FN(ka_window_navigate)
+{
+	VisCountIterator it = vis_count_iterator_get(vis, 1);
+	while (vis_count_iterator_next(&it))
+		arg->f(vis);
+	vis->action.count = VIS_COUNT_UNKNOWN;
 	return keys;
 }
 
