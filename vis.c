@@ -1342,7 +1342,8 @@ int vis_run(Vis *vis) {
 			continue;
 		}
 
-		termkey_advisereadable(&vis->ui.termkey);
+		if (termkey_advisereadable(&vis->ui.termkey) == TERMKEY_RES_ERROR)
+			vis_die(vis, "Failed to read stdin: %s\n", strerror(errno));
 		const char *key;
 
 		while ((key = getkey(vis)))
