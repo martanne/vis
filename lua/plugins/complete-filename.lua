@@ -30,7 +30,7 @@ local complete_filename = function(expand)
 	end
 
 	local status, out, err
-	if win:is_prompt and prefix:sub(1, 1) == ":" then
+	if win.is_prompt and prefix:sub(1, 1) == ":" then
 		status, out, err = vis:complete_command(prefix:sub(2))
 		if out then
 			out = out:gsub("\n$", ""):sub(#prefix) .. " "
