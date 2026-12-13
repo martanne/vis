@@ -645,6 +645,10 @@ vis_ui_getkey(Vis *vis, TermKeyKey *key)
 	TermKeyResult ret = termkey_getkey(&vis->ui.termkey, key);
 
 	if (ret == TERMKEY_RES_EOF) {
+		/* stdin is already the controlling terminal: reopening
+		 * /dev/tty yields the same terminal, which returns EOF again */
+		if (tcgetpgrp(STDIN_FILENO) != -1)
+			vis_die(vis, "Terminal input closed\n");
 		termkey_destroy(&vis->ui.termkey);
 		errno = 0;
 		if (!vis_ui_termkey_reopen(&vis->ui, STDIN_FILENO, (char *)vis->ui.term.data))
