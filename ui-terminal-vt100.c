@@ -39,10 +39,7 @@ VIS_INTERNAL VisCellStyle
 vis_ui_backend_style_default(Ui *ui)
 {
 	VisCellStyle result = {0};
-	result.properties |= (VisCellProperty_IndexedFG|VisCellProperty_IndexedBG);
-	result.properties |= (VisCellProperty_FGSet|VisCellProperty_BGSet);
-	VisCellStyleBGIndexSet(&result, 0);
-	VisCellStyleFGIndexSet(&result, 7);
+	result.properties = (VisCellProperty_DefaultFG|VisCellProperty_DefaultBG);
 	return result;
 }
 
@@ -50,7 +47,8 @@ VIS_INTERNAL VisTerminalStyle
 vis_terminal_style_fg(VisCellStyle a)
 {
 	VisTerminalStyle result = {0};
-	result.indexed = (a.properties & VisCellProperty_IndexedFG) != 0;
+	result.indexed          = (a.properties & VisCellProperty_IndexedFG) != 0;
+	result.terminal_default = (a.properties & VisCellProperty_DefaultFG) != 0;
 	if (result.indexed) {
 		result.color.index = VisCellStyleFGIndexGet(&a);
 	} else {
@@ -65,7 +63,8 @@ VIS_INTERNAL VisTerminalStyle
 vis_terminal_style_bg(VisCellStyle a)
 {
 	VisTerminalStyle result = {0};
-	result.indexed = (a.properties & VisCellProperty_IndexedBG) != 0;
+	result.indexed          = (a.properties & VisCellProperty_IndexedBG) != 0;
+	result.terminal_default = (a.properties & VisCellProperty_DefaultBG) != 0;
 	if (result.indexed) {
 		result.color.index = VisCellStyleBGIndexGet(&a);
 	} else {
@@ -80,6 +79,7 @@ VIS_INTERNAL bool
 vis_terminal_style_equal(VisTerminalStyle a, VisTerminalStyle b)
 {
 	bool result = a.indexed == b.indexed &&
+	              a.terminal_default == b.terminal_default &&
 	              a.color.rgb.r == b.color.rgb.r &&
 	              a.color.rgb.g == b.color.rgb.g &&
 	              a.color.rgb.b == b.color.rgb.b;
@@ -218,7 +218,10 @@ ui_term_backend_blit(Ui *ui)
 
 			VisTerminalStyle style_fg = vis_terminal_style_fg(style);
 			if (!vis_terminal_style_equal(fg, style_fg)) {
-				if (style_fg.indexed) {
+				if (style_fg.terminal_default) {
+					str8 s = str8("\x1b[39m");
+					buffer_append(buf, s.data, s.length);
+				} else if (style_fg.indexed) {
 					vis_buffer_appendf(buf, "\x1b[38;5;%um", (u32)style_fg.color.index);
 				} else {
 					vis_buffer_appendf(buf, "\x1b[38;2;%u;%u;%um", (u32)style_fg.color.rgb.r,
@@ -229,7 +232,10 @@ ui_term_backend_blit(Ui *ui)
 
 			VisTerminalStyle style_bg = vis_terminal_style_bg(style);
 			if (!vis_terminal_style_equal(bg, style_bg)) {
-				if (style_bg.indexed) {
+				if (style_bg.terminal_default) {
+					str8 s = str8("\x1b[49m");
+					buffer_append(buf, s.data, s.length);
+				} else if (style_bg.indexed) {
 					vis_buffer_appendf(buf, "\x1b[48;5;%um", (u32)style_bg.color.index);
 				} else {
 					vis_buffer_appendf(buf, "\x1b[48;2;%u;%u;%um", (u32)style_bg.color.rgb.r,
