@@ -187,6 +187,7 @@ VIS_INTERNAL bool vis_ui_getkey(Vis *, TermKeyKey *);
 VIS_INTERNAL u16  vis_ui_style_push(Vis *);
 VIS_INTERNAL bool vis_ui_style_define(Vis *, u16 style_id, str8 style);
 VIS_INTERNAL bool vis_ui_window_style_set_pos(Win *win, int x, int y, u16 style_id);
+VIS_INTERNAL bool vis_ui_window_text_set_pos(Win *win, int x, int y, str8 text, u16 style_id);
 
 VIS_INTERNAL void ui_window_options_set(Win *win, enum UiOption options);
 VIS_INTERNAL void ui_window_status(Vis *vis, Win *win, const char *status);

@@ -297,34 +297,104 @@ vis_ui_window_style_set_pos(Win *win, int x, int y, u16 style_id)
 }
 
 VIS_INTERNAL void
-ui_draw_string(Ui *tui, int x, int y, const char *str, uint16_t style_id)
+ui_draw_string_clipped(Ui *tui, int x, int y, int left, int right, str8 str, u16 style_id, bool merge_existing_style)
 {
 	assert(style_id < tui->style_count);
 
-	if (x < 0 || x >= tui->width || y < 0 || y >= tui->height)
+	if (x < 0 || x >= tui->width || y < 0 || y >= tui->height) {
 		return;
-
-
-	/* NOTE: the style that style_id refers to may contain unset values; we need to properly
-	 * clear the cell first then go through ui_window_style_set to get the correct style */
-	VisCellStyle default_style = tui->styles[UI_STYLE_DEFAULT];
-	// FIXME: does not handle double width characters etc, share code with view.c?
-	for (const char *next = str; *str && x < tui->width; str = next) {
-		do next++; while (!ISUTF8(*next));
-		s64 length = next - str;
-		if (length <= 0) break;
-
-		VisCellData  *data  = tui->cell_buffer.cells  + (y * tui->width) + x;
-		VisCellStyle *style = tui->cell_buffer.styles + (y * tui->width) + x++;
-
-		*style = vis_cell_style_merge(default_style, tui->styles[style_id]);
-
-		length = MIN(length, (s64)countof(data->data));
-		memory_copy(data->data, (void *)str, length);
-		data->data_length     = length;
-		data->width           = 1;
-		data->file_byte_count = 0;
 	}
+	left  = MAX(left, 0);
+	right = MIN(right, tui->width);
+	if (x < left || x >= right) {
+		return;
+	}
+
+	VisCellData  *row_cells     = tui->cell_buffer.cells  + (y * tui->width);
+	VisCellStyle *row_styles    = tui->cell_buffer.styles + (y * tui->width);
+	VisCellStyle  default_style = tui->styles[UI_STYLE_DEFAULT];
+	VisCellData   space         = {.data = {' '}, .data_length = 1, .width = 1};
+	VisCellData  *prev_cell     = NULL;
+	bool          wrote         = false;
+
+	while (str.length > 0) {
+		VisCell cell = vis_cell_from_string(&str);
+		if VisCellInvalid(cell) {
+			// The string ends here, so replace the partial sequence with U+FFFD.
+			cell = (VisCell){.data = {0xEF, 0xBF, 0xBD}, .data_length = 3, .width = 1};
+			str.length = 0;
+		} else if (cell.file_byte_count == 1 && (cell.data[0] < 0x20 || cell.data[0] == 0x7f)) {
+			// Draw control bytes as caret notation, occupying two columns.
+			u8 previous = cell.data[0];
+			cell.data[0]     = '^';
+			cell.data[1]     = previous == 0x7f ? '?' : previous + 0x40;
+			cell.data_length = 2;
+			cell.width       = 2;
+		}
+
+		// Attach combining marks to the previous cell drawn by this call.
+		if (cell.width == 0) {
+			if (prev_cell) {
+				u8 current   = prev_cell->data_length;
+				u8 remaining = countof(prev_cell->data) - current;
+				u8 copy      = MIN(remaining, cell.data_length);
+				memory_copy(prev_cell->data + current, cell.data, copy);
+				prev_cell->data_length += copy;
+			}
+			continue;
+		}
+
+		if (x + cell.width > right) {
+			break;
+		}
+
+		// Clear the first cell if drawing starts in the second half of a wide char.
+		if (!wrote && x > left && row_cells[x].width == 0 && row_cells[x - 1].width == 2) {
+			row_cells[x - 1] = space;
+		}
+
+		VisCellData  *data  = row_cells  + x;
+		VisCellStyle *style = row_styles + x;
+
+		*style = vis_cell_style_merge(merge_existing_style ? *style : default_style, tui->styles[style_id]);
+
+		u8 length = MIN(cell.data_length, (u8)countof(data->data));
+		memory_copy(data->data, cell.data, length);
+		data->data_length     = length;
+		data->width           = cell.width;
+		data->file_byte_count = 0;
+
+		if (cell.width == 2) {
+			// A wide character stores its text in the first cell and reserves the second.
+			row_cells[x + 1]  = (VisCellData){0};
+			row_styles[x + 1] = *style;
+		}
+
+		prev_cell = data;
+		wrote     = true;
+		x        += cell.width;
+	}
+
+	// Clear the second cell if the final write replaced only the first half of a wide char.
+	if (wrote && x < right && row_cells[x].width == 0) {
+		row_cells[x] = space;
+	}
+}
+
+VIS_INTERNAL void
+ui_draw_string(Ui *tui, int x, int y, const char *str, uint16_t style_id)
+{
+	ui_draw_string_clipped(tui, x, y, 0, tui->width, str8_from_c_str(str), style_id, false);
+}
+
+VIS_INTERNAL bool
+vis_ui_window_text_set_pos(Win *win, int x, int y, str8 text, u16 style_id)
+{
+	bool result = Between(x, 0, win->width - 1) && Between(y, 0, win->height - 1);
+	if (result) {
+		ui_draw_string_clipped(&win->vis->ui, win->x + x, win->y + y, win->x, win->x + win->width, text, style_id, true);
+	}
+	return result;
 }
 
 VIS_INTERNAL uint8_t
