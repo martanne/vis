@@ -7,7 +7,8 @@ typedef struct {
 		struct {u8 r, g, b;} rgb;
 		u16 index;
 	} color;
-	bool indexed;
+	bool indexed          : 1;
+	bool terminal_default : 1;
 } VisTerminalStyle;
 
 // TODO(rnp): if we remove curses backend we should do a single mapping
@@ -211,7 +212,8 @@ vis_ui_style_define(Vis *vis, u16 style_id, str8 style)
 			} else if (str8_case_ignore_equal(key, str8("fore"))) {
 				VisTerminalStyle fg = {0};
 				if (vis_terminal_style_from_str8(vis, &fg, value)) {
-					cell_style.properties |= VisCellProperty_FGSet;
+					cell_style.properties |=  VisCellProperty_FGSet;
+					cell_style.properties &= ~VisCellProperty_DefaultFG;
 					if (fg.indexed) {
 						cell_style.properties |= VisCellProperty_IndexedFG;
 						VisCellStyleFGIndexSet(&cell_style, fg.color.index);
@@ -221,12 +223,16 @@ vis_ui_style_define(Vis *vis, u16 style_id, str8 style)
 						cell_style.fg_g = fg.color.rgb.g;
 						cell_style.fg_b = fg.color.rgb.b;
 					}
+				} else if (value.length == 0) {
+					// NOTE(rnp): user provided empty value -> map to default terminal fg
+					cell_style.properties |= VisCellProperty_DefaultFG;
 				}
 
 			} else if (str8_case_ignore_equal(key, str8("back"))) {
 				VisTerminalStyle bg = {0};
 				if (vis_terminal_style_from_str8(vis, &bg, value)) {
-					cell_style.properties |= VisCellProperty_BGSet;
+					cell_style.properties |=  VisCellProperty_BGSet;
+					cell_style.properties &= ~VisCellProperty_DefaultBG;
 					if (bg.indexed) {
 						cell_style.properties |= VisCellProperty_IndexedBG;
 						VisCellStyleBGIndexSet(&cell_style, bg.color.index);
@@ -236,6 +242,9 @@ vis_ui_style_define(Vis *vis, u16 style_id, str8 style)
 						cell_style.bg_g = bg.color.rgb.g;
 						cell_style.bg_b = bg.color.rgb.b;
 					}
+				} else if (value.length == 0) {
+					// NOTE(rnp): user provided empty value -> map to default terminal bg
+					cell_style.properties |= VisCellProperty_DefaultBG;
 				}
 			}
 		}
@@ -251,8 +260,8 @@ vis_cell_style_copy_fg(VisCellStyle *dst, VisCellStyle src)
 	dst->fg_r = src.fg_r;
 	dst->fg_g = src.fg_g;
 	dst->fg_b = src.fg_b;
-	dst->properties &= ~(VisCellProperty_FGSet|VisCellProperty_IndexedFG);
-	dst->properties |= (src.properties & (VisCellProperty_FGSet|VisCellProperty_IndexedFG));
+	dst->properties &= ~VisCellProperty_FGMask;
+	dst->properties |= (src.properties & VisCellProperty_FGMask);
 }
 
 VIS_INTERNAL void
@@ -261,8 +270,8 @@ vis_cell_style_copy_bg(VisCellStyle *dst, VisCellStyle src)
 	dst->bg_r = src.bg_r;
 	dst->bg_g = src.bg_g;
 	dst->bg_b = src.bg_b;
-	dst->properties &= ~(VisCellProperty_BGSet|VisCellProperty_IndexedBG);
-	dst->properties |= (src.properties & (VisCellProperty_BGSet|VisCellProperty_IndexedBG));
+	dst->properties &= ~VisCellProperty_BGMask;
+	dst->properties |= (src.properties & VisCellProperty_BGMask);
 }
 
 VIS_INTERNAL VisCellStyle
