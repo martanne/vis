@@ -65,18 +65,17 @@ vis_terminal_style_rgb(Vis *vis, u8 r, u8 g, u8 b)
 
 	VisCursesUI *cui = &vis->ui.curses;
 	static short color_clobber_idx = 0;
+	static short color_clobber_size = 0;
 	static uint32_t clobbering_colors[MAX_COLOR_CLOBBER];
 
 	if (cui->change_colors == -1)
 		cui->change_colors = vis->change_colors && can_change_color() && COLORS >= 256;
 	if (cui->change_colors) {
 		uint32_t hexrep = (r << 16) | (g << 8) | b;
-		for (short i = 0; i < MAX_COLOR_CLOBBER; ++i) {
+		for (short i = 0; i < color_clobber_size; ++i) {
 			if (clobbering_colors[i] == hexrep) {
 				result.color.index = i + 16;
 				return result;
-			} else if (!clobbering_colors[i]) {
-				break;
 			}
 		}
 
@@ -84,6 +83,9 @@ vis_terminal_style_rgb(Vis *vis, u8 r, u8 g, u8 b)
 		clobbering_colors[i] = hexrep;
 		init_color(i + 16, (r * 1000 + 0xfe) / 0xff, (g * 1000 + 0xfe) / 0xff,
 		           (b * 1000 + 0xfe) / 0xff);
+
+		if(color_clobber_size < MAX_COLOR_CLOBBER) 
+			color_clobber_size++;
 
 		/* in the unlikely case a user requests this many colors, reuse old slots */
 		if (++color_clobber_idx >= MAX_COLOR_CLOBBER)
@@ -119,7 +121,7 @@ vis_terminal_style_rgb(Vis *vis, u8 r, u8 g, u8 b)
 		i = 16;
 		i += r ? ((r - 55) / 40) * 36 : 0;
 		i += g ? ((g - 55) / 40) * 6 : 0;
-		i += g ? ((b - 55) / 40) : 0;
+		i += b ? ((b - 55) / 40) : 0;
 	} else if (r == g && g == b && (r - 8) % 10 == 0 && r < 239) {
 		i = 232 + ((r - 8) / 10);
 	} else {
