@@ -18,7 +18,16 @@ Options:
 }
 
 basic_regex_quote() { printf "%s" "$1" | sed 's|[\\.*^$[]|\\&|g'; }
-glob_quote () { printf "%s" "$1" | sed 's|[\\?*[]]|\\&|g'; }
+glob_quote () { printf "%s" "$1" | sed 's|[][\\?*]|\\&|g'; }
+
+# Remove the given prefix from every line of standard input. The prefix is not
+# put into the program, because it may contain any character.
+strip_prefix() {
+	PREFIX="$1" awk '{
+		p = ENVIRON["PREFIX"]
+		print (index($0, p) == 1 ? substr($0, length(p) + 1) : $0)
+	}'
+}
 
 COMPLETE_WORD=0
 FIND_FILE_LIMIT="${FIND_FILE_LIMIT:-1000}"
@@ -82,8 +91,8 @@ else
 		\) 2>/dev/null |
 		head -n "$FIND_FILE_LIMIT" |
 		sort |
-		sed "s|^$(dirname "$XPATTERN")/||"
+		strip_prefix "$(dirname "$XPATTERN")/"
 fi |
 	vis-menu -b |
-	sed "s|^$(basename "$PATTERN")$(echo "$PATTERN" | tail -c 2 | grep -F /)||" |
+	strip_prefix "$(basename "$PATTERN")$(echo "$PATTERN" | tail -c 2 | grep -F /)" |
 	tr -d '\n'
