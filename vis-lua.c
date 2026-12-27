@@ -1508,6 +1508,134 @@ static int communicate_func(lua_State *L) {
 	}
 	return inputfd->stream.f ? 1 : luaL_fileresult(L, 0, name);
 }
+
+/***
+ * Register a plugin.
+ *
+ * @function plugin_register
+ * @tparam string the canonical name of the plugin
+ * @tparam table the plugin's module table
+ * @tparam string the plugin's version string
+ * @treturn bool whether the registration was successful
+ * @see plugin
+ * @local
+ * @usage
+ * -- register the foobar plugin
+ * assert(vis.plugin_register("foobar", {foo="bar"}, "1.0"))
+ */
+static int plugin_register(lua_State *L) {
+	bool res = false;
+	const char *name = luaL_checkstring(L, 1);
+	const char *version = luaL_checkstring(L, 3);
+
+	// Get plugins table from registry
+	lua_getfield(L, LUA_REGISTRYINDEX, "vis.plugins");
+
+	// Check if name exists
+	lua_getfield(L, -1, name);
+
+	// Store value in the table
+	if (lua_isnil(L, -1)) {
+		lua_pop(L, 1); // pop name check value
+
+		// Internal table holding the plugins version and the supplied value
+		lua_newtable(L);
+		lua_pushstring(L, version);
+		lua_setfield(L, -2, "version");
+
+		// Copy the user supplied value to the top of the stack
+		lua_settop(L, lua_gettop(L) + 1);
+		lua_copy(L, 2, -1);
+		lua_setfield(L, -2, "plugin");
+
+		// Store plugin table in vis.plugins
+		lua_setfield(L, -2, name);
+		res = true;
+	}
+
+	lua_pushboolean(L, res);
+	return 1;
+}
+
+/***
+ * Get a plugin's module table.
+ *
+ * Version strings are compared using strcmp.
+ * The version string can be ommited.
+ *
+ * @function plugin
+ * @tparam string the canonical name of the plugin
+ * @tparam[opt] string the plugin's version string
+ * @treturn table the plugin's module table or nil
+ * @see register_plugin
+ * @local
+ * @usage
+ * -- retrieve the foobar plugin
+ * local foobar = vis.plugin("foobar", "1.0")
+ */
+static int plugin(lua_State *L) {
+	const char *name = luaL_checkstring(L, 1);
+	const char *version = luaL_optstring(L, 2, "");
+
+	// Get plugins table from registry
+	lua_getfield(L, LUA_REGISTRYINDEX, "vis.plugins");
+
+	// Check if name exists
+	lua_getfield(L, -1, name);
+	if (lua_isnil(L, -1)) {
+		return 1;
+	}
+
+	if (*version) {
+		lua_getfield(L, -1, "version");
+		const char *plugin_version = luaL_checkstring(L, -1);
+		lua_pop(L, 1);
+
+		// 1 -> =
+		// 2 -> >
+		// 3 -> >=
+		// 4 -> <
+		// 5 -> <=
+		int cmpmode = 1;
+		switch (version[0]) {
+		case '>': cmpmode += 1; break;
+		case '<': cmpmode += 3; break;
+		}
+
+		if (cmpmode > 1) {
+			version++;
+			if (version[0] == '=') {
+				cmpmode++;
+				version++;
+			}
+		}
+
+		bool success = false;
+		int d = strcmp(plugin_version, version);
+		switch (cmpmode) {
+			case 1: // =
+				success = d == 0; break;
+			case 2: // >
+				success = d > 0; break;
+			case 3: // >=
+				success = d >= 0; break;
+			case 4: // <
+				success = d < 0; break;
+			case 5: // <=
+				success = d <= 0; break;
+		}
+
+		if (!success) {
+			lua_pushnil(L);
+			return 1;
+		}
+	}
+
+	// Push the plugin's table
+	lua_getfield(L, -1, "plugin");
+	return 1;
+}
+
 /***
  * Currently active window.
  * @tfield Window win
@@ -1689,6 +1817,8 @@ static const struct luaL_Reg vis_lua[] = {
 	{ "pipe", pipe_func },
 	{ "redraw", redraw },
 	{ "communicate", communicate_func },
+	{ "plugin", plugin },
+	{ "plugin_register", plugin_register },
 	{ "__index", vis_index },
 	{ "__newindex", vis_newindex },
 	{ NULL, NULL },
@@ -3515,6 +3645,10 @@ static void vis_lua_init(Vis *vis)
 	luaL_setfuncs(L, vis_option_funcs, 1);
 
 	lua_pop(L, 2);
+
+	// NOTE: vis.plugins table
+	lua_newtable(L);
+	lua_setfield(L, LUA_REGISTRYINDEX, "vis.plugins");
 
 	if (!package_exist(vis, L, str8("visrc"))) {
 		vis_info_show(vis, "WARNING: failed to load visrc.lua");
