@@ -313,6 +313,15 @@ vis_cmd_quit(Vis *vis, Win *win, Command *cmd, const char *argv[], Selection *se
 VIS_INTERNAL bool
 vis_cmd_qall(Vis *vis, Win *win, Command *cmd, const char *argv[], Selection *sel, Filerange *range)
 {
+	if (cmd->flags != '!') {
+		for (File *file = vis->files; file; file = file->next) {
+			if (!file->internal && text_modified(file->text)) {
+				info_unsaved_changes(vis);
+				return false;
+			}
+		}
+	}
+
 	for (Win *next, *win = vis->windows; win; win = next) {
 		next = win->next;
 		if (!win->file->internal && (!text_modified(win->file->text) || cmd->flags == '!'))
