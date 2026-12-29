@@ -13,6 +13,17 @@
  */
 #include "vis-core.h"
 
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__FreeBSD__)
+#include <sys/param.h>
+#if __FreeBSD_version >= 1300057
+#include <sys/auxv.h>
+#endif
+#elif defined(__OpenBSD__)
+#include <sys/param.h>
+#endif
+
 #ifndef VIS_PATH
 #define VIS_PATH "/usr/local/share/vis"
 #endif
@@ -3273,6 +3284,29 @@ static void *alloc_lua(void *ud, void *ptr, size_t osize, size_t nsize) {
 	}
 }
 
+static ssize_t executable_path(char path[PATH_MAX])
+{
+#if defined(__APPLE__)
+	char buffer[PATH_MAX];
+	uint32_t size = sizeof(buffer);
+	if (_NSGetExecutablePath(buffer, &size) == 0 && realpath(buffer, path))
+		return strlen(path);
+	return -1;
+#elif defined(__FreeBSD__) && __FreeBSD_version >= 1300057
+	char buffer[PATH_MAX];
+	if (elf_aux_info(AT_EXECPATH, buffer, sizeof(buffer)) == 0 &&
+	    realpath(buffer, path))
+		return strlen(path);
+	return -1;
+#elif defined(__OpenBSD__) && OpenBSD >= 202610
+	if (getexecpath(path, PATH_MAX) == 0)
+		return strlen(path);
+	return -1;
+#else
+	return readlink("/proc/self/exe", path, PATH_MAX-1);
+#endif
+}
+
 /***
  * Editor initialization completed.
  * This event is emitted immediately after `visrc.lua` has been sourced, but
@@ -3344,7 +3378,7 @@ static void vis_lua_init(Vis *vis)
 		vis_lua_path_add(L, path);
 	}
 
-	ssize_t len = readlink("/proc/self/exe", path_buffer, sizeof(path_buffer)-1);
+	ssize_t len = executable_path(path_buffer);
 	if (len > 0) {
 		str8 dir, tail = str8("/lua");
 		path_split((str8){.length = len, .data = path.data}, &dir, 0);
