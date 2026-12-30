@@ -459,8 +459,18 @@ view_draw(View *view)
 
 		if VisCellInvalid(cell) {
 			// NOTE(rnp): needs more data. read another chunk into buffer.
+			s64 partial   = string.length;
 			string.length = text_bytes_get(view->text, pos + prev_cell.file_byte_count, size, text);
 			string.data   = (u8 *)text;
+			// there is none if the text ends within a sequence
+			if (string.length == partial) {
+				if (prev_cell.file_byte_count && !view_addch(view, &prev_cell))
+					break;
+				pos += prev_cell.file_byte_count;
+				prev_cell = (VisCell){.data = {0xEF, 0xBF, 0xBD}, .data_length = 3,
+				                      .file_byte_count = partial, .width = 1};
+				break;
+			}
 		} else {
 			if (cell.width == 0) {
 				u8 current   = prev_cell.data_length;
