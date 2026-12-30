@@ -1219,6 +1219,8 @@ static const char *getkey(Vis *vis) {
 		if (termkey_interpret_csi(termkey, &key, &args[2], &nargs, &cmd) == TERMKEY_RES_KEY) {
 			args[0] = (long)cmd;
 			args[1] = nargs;
+			if (cmd == '~' && (args[2] == 200 || args[2] == 201))
+				vis->pasting = args[2] == 200;
 			vis_event_emit(vis, VIS_EVENT_TERM_CSI, args);
 		}
 		return getkey(vis);
@@ -1322,7 +1324,8 @@ int vis_run(Vis *vis) {
 			vis->need_resize = false;
 		}
 
-		ui_draw(vis);
+		if (!vis->pasting)
+			ui_draw(vis);
 		idle.tv_sec = vis->mode->idle_timeout;
 		int r = pselect(vis_process_before_tick(&fds) + 1, &fds, NULL, NULL,
 		                timeout, &emptyset);
@@ -1516,7 +1519,8 @@ size_t vis_text_insert_nl(Vis *vis, Text *txt, size_t pos) {
 	bool eof = pos == text_size(txt);
 	bool nl2 = eof && !(pos > 0 && text_byte_get(txt, pos-1, &byte) && byte == '\n');
 
-	if (vis->autoindent) {
+	/* a pasted line brings its own */
+	if (vis->autoindent && !vis->pasting) {
 		/* copy leading white space of current line */
 		size_t begin = text_line_begin(txt, pos);
 		size_t start = text_line_start(txt, begin);

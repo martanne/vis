@@ -210,6 +210,7 @@ struct Vis {
 	bool autoindent;                     /* whether indentation should be copied from previous line on newline */
 	bool change_colors;                  /* whether to adjust 256 color palette for true colors */
 	bool ignorecase;                     /* whether to ignore case when searching */
+	bool pasting;                        /* between the marks that the terminal puts around a paste */
 	bool keymap_disabled;                /* ignore key map for next key press, gets automatically re-enabled */
 	int  escape_delay;                   /* ms to wait for new input when partial escape sequence is detected */
 	char *shell;                         /* shell used to launch external commands */

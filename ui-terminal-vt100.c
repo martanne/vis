@@ -11,6 +11,8 @@
  *  - CSI ? 1049 l             Use Normal Screen Buffer and restore cursor (DECRST)
  *  - CSI ? 25 l               Hide Cursor (DECTCEM)
  *  - CSI ? 25 h               Show Cursor (DECTCEM)
+ *  - CSI ? 2004 h             Mark what is pasted (bracketed paste)
+ *  - CSI ? 2004 l             Send it as if it were typed
  *  - CSI 2 J                  Erase in Display (ED)
  *  - CSI row ; column H       Cursor Position (CUP)
  *  - CSI ... m                Character Attributes (SGR)
@@ -115,6 +117,12 @@ VIS_INTERNAL void
 vis_ui_vt100_altscreen(bool enable)
 {
 	vis_ui_vt100_output(enable ? str8("\x1b[?1049h") : str8("\x1b[?1049l" "\x1b[0m"));
+}
+
+VIS_INTERNAL void
+vis_ui_vt100_mark_paste(bool enable)
+{
+	vis_ui_vt100_output(enable ? str8("\x1b[?2004h") : str8("\x1b[?2004l"));
 }
 
 VIS_INTERNAL void
@@ -262,11 +270,18 @@ ui_term_backend_blit(Ui *ui)
 }
 
 VIS_INTERNAL void ui_term_backend_clear(Ui *ui) {}
-VIS_INTERNAL void ui_term_backend_save(Ui *ui, bool fscr) {}
+
+/* a program that vis runs may not know the marks */
+VIS_INTERNAL void
+ui_term_backend_save(Ui *ui, bool fscr)
+{
+	vis_ui_vt100_mark_paste(false);
+}
 
 VIS_INTERNAL void
 ui_term_backend_restore(Ui *ui)
 {
+	vis_ui_vt100_mark_paste(true);
 	ui->vt100.flush_terminal = true;
 }
 
@@ -287,6 +302,7 @@ VIS_INTERNAL void
 ui_term_backend_suspend(Ui *tui)
 {
 	termkey_stop(&tui->termkey);
+	vis_ui_vt100_mark_paste(false);
 	vis_ui_vt100_cursor_visible(true);
 	vis_ui_vt100_altscreen(false);
 }
@@ -296,6 +312,7 @@ ui_terminal_resume(Ui *tui)
 {
 	vis_ui_vt100_altscreen(true);
 	vis_ui_vt100_cursor_visible(false);
+	vis_ui_vt100_mark_paste(true);
 	termkey_start(&tui->termkey, UI_TERMKEY_FLAGS);
 }
 
