@@ -1588,6 +1588,8 @@ static bool cmd_write(Vis *vis, Win *win, Command *cmd, const char *argv[], Sele
 
 		if (file->filepath.length == 0) {
 			file->filepath = path;
+			char cwd[PATH_MAX];
+			vis_file_set_name_relative(file, vis_current_directory(cwd, countof(cwd)));
 			same_file = true;
 		}
 
