@@ -684,8 +684,10 @@ static bool view_viewport_up(View *view, int n)
 		return false;
 	size_t off = 0;
 	/* skip newlines immediately before display area */
-	if (c == '\n' && text_iterator_byte_prev(&it, &c))
+	if (c == '\n') {
 		off++;
+		text_iterator_byte_prev(&it, &c);
+	}
 	do {
 		if (c == '\n' && --n == 0)
 			break;
