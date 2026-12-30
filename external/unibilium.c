@@ -1238,7 +1238,7 @@ unibi_from_dir(const char *dir_begin, const char *dir_end, const char *mid, cons
 			/* OS X likes to use /usr/share/terminfo/<hexcode>/name instead of the first letter */
 			const char *hex = "0123456789abcdef";
 			off = dir_len + 1 + mid_len;
-			path[off++] = hex[(unsigned char)term[0] & 0xf0u];
+			path[off++] = hex[(unsigned char)term[0] >> 4];
 			path[off++] = hex[(unsigned char)term[0] & 0x0fu];
 			path[off++] = '/';
 			memcpy(path + off, term, term_len);
