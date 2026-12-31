@@ -336,6 +336,9 @@ VIS_INTERNAL bool register_slot_put_range(Vis*, Register*, size_t slot, Text*, F
 VIS_INTERNAL size_t vis_register_count(Vis*, Register*);
 VIS_INTERNAL bool register_resize(Register*, VisDACount count);
 
+VIS_INTERNAL str8 vis_current_directory(char *buffer, s64 buffer_length);
+VIS_INTERNAL void vis_file_set_name_relative(File *file, str8 directory);
+
 #define vis_oom(vis) longjmp((vis)->oom_jmp_buf, 1)
 
 #endif
