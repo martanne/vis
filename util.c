@@ -302,3 +302,86 @@ integer_conversion(str8 raw, IntegerConversionFlags flags)
 
 	return result;
 }
+
+VIS_INTERNAL bool
+vis_version_compare(str8 version, str8 requested) {
+	// 1 -> =
+	// 2 -> >
+	// 3 -> >=
+	// 4 -> <
+	// 5 -> <=
+	int cmpmode = 1;
+	switch (requested.data[0]) {
+	case '>': cmpmode += 1; break;
+	case '<': cmpmode += 3; break;
+	}
+
+	if (requested.data[0] == '=')
+		requested = str8_skip(requested, 1);
+
+	if (cmpmode > 1) {
+		requested = str8_skip(requested, 1);
+		if (requested.data[0] == '=') {
+			cmpmode++;
+			requested = str8_skip(requested, 1);
+		}
+	}
+
+	int64_t d;
+	for(;;) {
+		str8 req_left, req_right;
+		str8 ver_left, ver_right;
+		str8_split(version, &ver_left, &ver_right, '.');
+		str8_split(requested, &req_left, &req_right, '.');
+		version = ver_right;
+		requested = req_right;
+
+		if (ver_left.length == 0 && req_left.length == 0)
+			break;
+
+		if (ver_left.length == 0)
+			ver_left = str8("0");
+		if (req_left.length == 0)
+			req_left = str8("0");
+
+		IntegerConversion ver_value = integer_conversion(ver_left, 0);
+		IntegerConversion req_value = integer_conversion(req_left, 0);
+
+		// TODO(muhq): Handle Conversion failures
+		if (ver_value.result != IntegerConversionResult_Success || req_value.result != IntegerConversionResult_Success)
+			return false;
+
+
+		d = ver_value.as.S64 - req_value.as.S64;
+
+		// Return early if possible
+		switch (cmpmode) {
+		case 1: // =
+			if (d != 0) return false;
+			break;
+		case 2: // >
+		case 3: // >=
+			if (d != 0) return d > 0;
+			break;
+		case 4: // <
+		case 5: // <=
+			if (d != 0) return d < 0;
+			break;
+		}
+	}
+
+	switch (cmpmode) {
+	case 1: // =
+		return d == 0;
+	case 2: // >
+		return d > 0;
+	case 3: // >=
+		return d >= 0;
+	case 4: // <
+		return d < 0;
+	case 5: // <=
+		return d <= 0;
+	default:
+		return false;
+	}
+}
