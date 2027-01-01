@@ -125,6 +125,13 @@ vis_lua_check_str8(lua_State *L, int index)
 	return result;
 }
 
+VIS_INTERNAL str8
+vis_lua_opt_str8(lua_State *L, int index, str8 d)
+{
+	str8 result = lua_isnoneornil(L, index) ? d : vis_lua_check_str8(L, index);
+	return result;
+}
+
 static int panic_handler(lua_State *L) {
 	void *ud = NULL;
 	lua_getallocf(L, &ud);
@@ -1515,7 +1522,7 @@ static int communicate_func(lua_State *L) {
  * @function plugin_register
  * @tparam string the canonical name of the plugin
  * @tparam table the plugin's module table
- * @tparam string the plugin's version string
+ * @tparam string the plugin's numerical version string (\d+(.\d+)*)
  * @treturn bool whether the registration was successful
  * @see plugin
  * @local
@@ -1560,7 +1567,7 @@ static int plugin_register(lua_State *L) {
 /***
  * Get a plugin's module table.
  *
- * Version strings are compared using strcmp.
+ * Version strings are compared using numerical versioning.
  * The version string can be ommited.
  *
  * @function plugin
@@ -1571,11 +1578,11 @@ static int plugin_register(lua_State *L) {
  * @local
  * @usage
  * -- retrieve the foobar plugin
- * local foobar = vis.plugin("foobar", "1.0")
+ * local foobar = vis.plugin("foobar", ">=1.0")
  */
 static int plugin(lua_State *L) {
 	const char *name = luaL_checkstring(L, 1);
-	const char *version = luaL_optstring(L, 2, "");
+	str8 requested_version = vis_lua_opt_str8(L, 2, str8(""));
 
 	// Get plugins table from registry
 	lua_getfield(L, LUA_REGISTRYINDEX, "vis.plugins");
@@ -1586,45 +1593,12 @@ static int plugin(lua_State *L) {
 		return 1;
 	}
 
-	if (*version) {
+	if (requested_version.length) {
 		lua_getfield(L, -1, "version");
-		const char *plugin_version = luaL_checkstring(L, -1);
+		str8 plugin_version = vis_lua_check_str8(L, -1);
 		lua_pop(L, 1);
 
-		// 1 -> =
-		// 2 -> >
-		// 3 -> >=
-		// 4 -> <
-		// 5 -> <=
-		int cmpmode = 1;
-		switch (version[0]) {
-		case '>': cmpmode += 1; break;
-		case '<': cmpmode += 3; break;
-		}
-
-		if (cmpmode > 1) {
-			version++;
-			if (version[0] == '=') {
-				cmpmode++;
-				version++;
-			}
-		}
-
-		bool success = false;
-		int d = strcmp(plugin_version, version);
-		switch (cmpmode) {
-			case 1: // =
-				success = d == 0; break;
-			case 2: // >
-				success = d > 0; break;
-			case 3: // >=
-				success = d >= 0; break;
-			case 4: // <
-				success = d < 0; break;
-			case 5: // <=
-				success = d <= 0; break;
-		}
-
+		bool success = vis_version_compare(plugin_version, requested_version);
 		if (!success) {
 			lua_pushnil(L);
 			return 1;
